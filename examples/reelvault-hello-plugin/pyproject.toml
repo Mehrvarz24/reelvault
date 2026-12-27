@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reelvault-hello"
+version = "0.2.0"
+description = "Example Reelvault plugin: logs ready videos and adds /x/hello"
+dependencies = ["reelvault>=0.4.0"]
+
+[project.entry-points."reelvault.plugins"]
+hello = "reelvault_hello:setup"

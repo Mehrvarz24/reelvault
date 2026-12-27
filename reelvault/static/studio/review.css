@@ -1,0 +1,130 @@
+dialog.review {
+  width: min(1150px, 96vw);
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(310px, 1fr);
+  gap: 22px;
+}
+.notebook {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+#marker {
+  gap: 9px;
+}
+#marker textarea {
+  resize: vertical;
+  border-radius: 12px;
+  font: inherit;
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+}
+#issue:empty {
+  display: none;
+}
+#markers {
+  max-height: min(41vh, 430px);
+  overflow: auto;
+}
+.marker {
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--border);
+}
+.marker .row {
+  gap: 0;
+}
+.marker button {
+  font-size: 12px;
+  padding: 0 6px;
+}
+.marker .seek {
+  margin-inline-end: auto;
+  color: var(--accent);
+  gap: 4px;
+}
+.marker p {
+  color: var(--ink);
+  padding: 0 6px;
+  white-space: pre-wrap;
+}
+.resolved p {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.resolved .resolve {
+  color: var(--accent);
+}
+#timeline {
+  position: relative;
+  margin: 12px 8px;
+  height: 7px;
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--pos, 0%),
+    var(--tint) var(--pos, 0%)
+  );
+  border-radius: 8px;
+}
+#timeline button {
+  position: absolute;
+  padding: 0;
+  min-height: 0;
+  width: 12px;
+  height: 16px;
+  top: -5px;
+  transform: translateX(-50%);
+  border: 2px solid var(--surface);
+  background: #ed9431;
+  border-radius: 5px;
+}
+#timeline .chapter {
+  background: #10b798;
+}
+#loop {
+  font-size: 13px;
+  text-align: start;
+}
+#loop[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+#share {
+  gap: 12px;
+}
+#share .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.plan {
+  display: grid;
+  gap: 9px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--wash);
+  border: 1px solid var(--border);
+}
+.plan small {
+  font-weight: 500;
+  line-height: 1.55;
+}
+@media (max-width: 850px) {
+  .workspace {
+    display: block;
+  }
+  .notebook {
+    margin-top: 16px;
+  }
+  dialog.review section {
+    padding: 14px;
+  }
+  #markers {
+    max-height: none;
+  }
+}

@@ -1,0 +1,27 @@
+<svg viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="glass" x2=".82" y2="1"><stop stop-color="#f8f6ff"/><stop offset=".48" stop-color="#c5baff"/><stop offset="1" stop-color="#a18afb"/></linearGradient>
+ <linearGradient id="front" x2=".85" y2=".95"><stop stop-color="#b39fff"/><stop offset=".5" stop-color="#805cff"/><stop offset="1" stop-color="#4f24cf"/></linearGradient>
+ <linearGradient id="side" x2=".8" y2="1"><stop stop-color="#ede7ff"/><stop offset=".6" stop-color="#9872ff"/><stop offset="1" stop-color="#3d119b"/></linearGradient>
+ <filter id="blur" x="-60%" width="220%" y="-200%" height="500%"><feGaussianBlur stdDeviation="10"/></filter>
+ <path id="star" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12" fill="#b09bff"/>
+</defs>
+<ellipse cx="166" cy="181" rx="92" ry="8" fill="#7140cc" opacity=".34" filter="url(#blur)"/>
+<g transform="translate(61 54) rotate(-17)">
+ <rect y="6" width="147" height="98" rx="16" fill="#9c87ea"/>
+ <rect width="147" height="98" rx="16" fill="url(#glass)" stroke="#fff" stroke-width="2"/>
+ <path d="M12 12h122M12 86h122" stroke="#9984f9" stroke-width="7" stroke-dasharray="9 7"/>
+</g>
+<g transform="translate(85 49) rotate(-2)">
+ <rect y="7" width="156" height="106" rx="18" fill="#7451de"/>
+ <rect width="156" height="106" rx="18" fill="url(#glass)" stroke="white" stroke-width="2"/>
+ <path d="M15 13h128M15 92h128" stroke="#faf7ff" stroke-width="7" stroke-dasharray="10 7"/>
+</g>
+<g transform="translate(105 53) rotate(10)">
+ <rect y="7" x="-2" width="164" height="111" rx="20" fill="url(#side)"/>
+ <rect width="164" height="111" rx="20" fill="url(#front)" stroke="#d3c4ff" stroke-width="2"/>
+ <path d="M67 36Q67 29 74 33L110 52Q117 56 110 61L74 81Q67 85 67 77Z" fill="#4523c1"/>
+ <path d="M67 33Q67 26 74 30L110 49Q117 53 110 58L74 78Q67 82 67 74Z" fill="white"/>
+</g>
+<use href="#star" x="41" y="115"/><use href="#star" x="263" y="42"/><use href="#star" transform="translate(282 62) scale(.5)"/><use href="#star" transform="translate(69 162) scale(.6)"/>
+</svg>

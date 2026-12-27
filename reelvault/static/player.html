@@ -1,0 +1,125 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<link rel="stylesheet" href="/static/vendor/plyr.css">
+<link rel="icon" href="/static/studio/logo.svg">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  .wrap{height:100%}.plyr{height:100%}.plyr video{object-fit:contain}
+  :root{--plyr-color-main:#6742e9}
+  .rv-mark{position:absolute;z-index:3;pointer-events:none;user-select:none;font:600 clamp(11px,1.6vw,16px)/1.2 system-ui,sans-serif;
+    color:rgba(255,255,255,.38);text-shadow:0 0 2px rgba(0,0,0,.6);transition:top 1.2s ease,left 1.2s ease;white-space:nowrap}
+  .rv-block{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;text-align:center;
+    background:rgba(0,0,0,.85);color:#fff;font:15px/1.6 system-ui,sans-serif;padding:24px}
+  @font-face{font-family:Vazir;src:url(/static/studio/fa.woff2)}
+  .plyr{direction:ltr;font-family:Vazir,system-ui,sans-serif}
+  .navigator{position:absolute;inset:12px 12px auto;display:flex;align-items:center;gap:8px;z-index:4;pointer-events:none}
+  .navigator>*{color:white;background:#151323d9;border:1px solid #ffffff44;border-radius:9px;padding:7px;max-width:48%;font:500 13px Vazir,system-ui,sans-serif;pointer-events:auto}
+  .navigator select{cursor:pointer;text-overflow:ellipsis}
+  .listen .plyr__video-wrapper{background:#12111d var(--art) center/cover}
+  .listen .plyr__video-wrapper video{opacity:0}
+  .listen .plyr__video-wrapper:after{content:"";position:absolute;inset:0;background:#100b2377;pointer-events:none}
+</style></head>
+<body><div class="wrap"><video id="v" playsinline crossorigin preload="metadata"></video></div>
+<script src="/static/vendor/hls.min.js"></script>
+<script src="/static/vendor/plyr.polyfilled.min.js"></script>
+<script type="module">
+import {labels,navigation} from "/static/studio/playback.js"
+import {t} from "/static/studio/locale.js"
+(function(){
+  var C = __CONFIG__;
+  var video = document.getElementById('v');
+  video.poster = C.poster;
+  var opts = {i18n:labels(), iconUrl:'/static/vendor/plyr.svg', previewThumbnails:{enabled:C.mode==="auto",src:C.previews}, keyboard:{global:true},
+              controls:['play-large','rewind','play','fast-forward','progress','current-time','duration','mute','volume','settings','pip','fullscreen'],
+              settings:['quality','speed'], speed:{selected:1,options:[0.75,1,1.25,1.5,1.75,2]}, seekTime:10};
+  var player, hls;
+  function start(){
+    if(C.mode!=="auto"){
+      opts.settings=['speed'];
+      if(C.mode==="audio") opts.controls=opts.controls.filter(c=>c!=="pip");
+    }
+    player = new Plyr(video, opts);
+    window.player = player;
+    player.on('ready', setup);
+  }
+  if (window.Hls && Hls.isSupported()) {
+    hls = new Hls({maxBufferLength:30, startLevel:-1, capLevelToPlayerSize:true});
+    hls.loadSource(C.src);
+    hls.on(Hls.Events.MANIFEST_PARSED, function(){
+      var heights = hls.levels.map(function(l){return l.height}).filter(function(h,i,a){return a.indexOf(h)===i}).sort(function(a,b){return b-a});
+      opts.quality = {default:0, options:[0].concat(heights), forced:true, onChange:function(q){
+        hls.currentLevel = q===0 ? -1 : hls.levels.findIndex(function(l){return l.height===q});}};
+      if(C.mode!=='auto')delete opts.quality;
+      // Plyr clones the video at startup. Attach the single-use MediaSource afterwards.
+      start(); hls.attachMedia(video);
+    });
+    hls.on(Hls.Events.ERROR, function(_e,d){ if(d.fatal && d.response && d.response.code===403) blockMsg(t('Link expired')); });
+  } else { video.src = C.src; start(); }
+
+  // ---- resume where the viewer left off ----
+  function resumeAt(){
+    const start=new URLSearchParams(location.hash.slice(1)).get("t");
+    if(start!==null&&Number(start)>=0&&Number(start)<video.duration){video.currentTime=Number(start);return}
+    let local=0;
+    try{local=parseFloat(localStorage.getItem(C.key))||0}catch{}
+    var t = Math.max(local, C.resume||0);
+    if (t > 5 && (!video.duration || t < video.duration - 10)) video.currentTime = t;
+  }
+  video.addEventListener('loadedmetadata', resumeAt, {once:true});
+  var lastSave = 0;
+  video.addEventListener('timeupdate', function(){
+    var n = Date.now(); if (n - lastSave > 3000){ lastSave = n; try{localStorage.setItem(C.key, String(video.currentTime))}catch(e){} }
+  });
+
+  // ---- moving watermark ----
+  var mark;
+  function placeMark(){
+    if(!mark) return;
+    var box = player.elements.container.getBoundingClientRect();
+    var w = mark.offsetWidth||120, h = mark.offsetHeight||20;
+    mark.style.left = Math.max(8, Math.random()*(box.width - w - 16)) + 'px';
+    mark.style.top = Math.max(8, Math.random()*(box.height - h - 70)) + 'px';
+  }
+  function ensureMark(){
+    if(!C.watermark) return;
+    var host = player.elements.container;
+    if(!mark || !host.contains(mark)){
+      mark = document.createElement('div'); mark.className='rv-mark'; mark.textContent=C.watermark; host.appendChild(mark); placeMark();
+    }
+    var cs = getComputedStyle(mark);
+    if(cs.display==='none' || cs.visibility==='hidden' || parseFloat(cs.opacity) < 0.1){ mark.remove(); mark=null; video.pause(); ensureMark(); }
+  }
+
+  // ---- device limit + watch-time heartbeat ----
+  var sid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)+Date.now()).replace(/[^A-Za-z0-9_-]/g,'');
+  var watched = 0, lastT = null, blocked = false;
+  video.addEventListener('timeupdate', function(){
+    var t = video.currentTime;
+    if (lastT !== null && !video.paused && t > lastT && t - lastT < 2) watched += t - lastT;
+    lastT = t;
+  });
+  video.addEventListener('seeking', function(){ lastT = null; });
+  function blockMsg(text){
+    blocked = true; video.pause();
+    var host = (player && player.elements.container) || document.body, d = document.createElement('div');
+    d.className='rv-block'; d.style.display='flex'; d.textContent=text; host.appendChild(d);
+  }
+  function beat(){
+    if (blocked) return;
+    var w = watched; watched = 0;
+    fetch(C.session,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sid:sid,position:video.currentTime||0,watched:w})})
+    .then(function(r){ if(r.status===403){ blockMsg(t('Link expired')); return null } return r.json() })
+    .then(function(j){ if(j && j.ok===false) blockMsg(t('Too many devices. Close another player and reload.')); })
+    .catch(function(){ watched += w; });
+  }
+  function setup(){
+    navigation(C,player,video);
+    ensureMark(); setInterval(placeMark, 7000); setInterval(ensureMark, 2000);
+    beat(); setInterval(beat, 15000);
+    video.addEventListener('play', function(){ if(blocked){ video.pause(); } });
+  }
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+})();
+</script></body></html>
